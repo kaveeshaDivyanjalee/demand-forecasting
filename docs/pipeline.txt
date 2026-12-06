@@ -1,0 +1,21 @@
+  M5 CSV files (Kaggle)
+   sales_train_evaluation.csv  calendar.csv  sell_prices.csv
+            |
+            v
+  [ PySpark prep ]  unpivot days -> rows, join calendar + prices,
+                    daily -> weekly, drop pre-launch weeks
+            |
+            v   data/processed/weekly_sales.parquet
+  [ PySpark features ]  lags 4..52, rolling mean/std/max, holidays,
+                        SNAP days, price features, + 4 future weeks
+            |
+            v   data/processed/features.parquet
+  [ Backtest ]  3 time-based folds x 4 weeks
+                naive | moving avg | seasonal naive | Prophet | LightGBM
+            |
+            v   metrics tables, coverage of P10..P90
+  [ Final model ]  LightGBM P50 + P10/P90 (conformal-calibrated)
+            |
+            v   data/outputs/*.parquet  (+ MLflow run)
+  [ Streamlit + DuckDB ]  pick product -> 4-week forecast,
+                          order plan, drivers, advice (rules + local LLM)

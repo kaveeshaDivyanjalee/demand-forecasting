@@ -1,0 +1,58 @@
+# ------------------------------------------------------------------
+# Demand forecasting project - one place for every setting.
+# Change values here instead of editing the code.
+# ------------------------------------------------------------------
+
+data:
+  raw_dir: data/raw              # put the M5 CSV files here
+  processed_dir: data/processed  # Spark writes clean Parquet here
+  output_dir: data/outputs       # models, forecasts, metrics for the app
+  categories: ["FOODS"]          # [] = all categories. FOODS fits a food distributor (Sysco)
+  stores: []                     # [] = all 10 stores, e.g. ["CA_1", "TX_2"]
+
+spark:
+  app_name: m5-demand-forecasting
+  driver_memory: 8g              # Colab free has ~12 GB RAM. Use 4g on a small laptop
+  shuffle_partitions: 64
+
+forecast:
+  horizon_weeks: 4               # we forecast the next 4 weeks
+  min_lag: 4                     # smallest lag allowed. Must be >= horizon (no leakage)
+  lags: [4, 5, 6, 8, 12, 26, 52] # "sales N weeks ago"
+  rolling_windows: [4, 8, 13, 26, 52]
+
+validation:
+  n_folds: 3                     # rolling-origin backtest folds
+  step_weeks: 4                  # distance between fold cut-off dates
+
+evaluation:
+  prophet_sample_series: 100     # Prophet is slow, so we test it on a random sample
+  random_seed: 42
+
+lightgbm:
+  objective: tweedie             # good for sales counts with many zeros
+  tweedie_variance_power: 1.2
+  learning_rate: 0.05
+  num_leaves: 127
+  min_data_in_leaf: 100
+  feature_fraction: 0.8
+  bagging_fraction: 0.8
+  bagging_freq: 1
+  lambda_l2: 1.0
+  num_boost_round: 1500
+  early_stopping_rounds: 100
+  num_threads: 0                 # 0 = use all CPU cores
+
+dashboard:
+  history_weeks: 104             # how much history the app shows
+
+llm:                             # optional, free, runs on your own computer
+  enabled: true
+  base_url: http://localhost:11434   # Ollama default address. No API key needed
+  model: llama3.2:3b
+  timeout_seconds: 60
+
+mlflow:
+  enabled: true
+  tracking_uri: sqlite:///mlflow.db   # a local SQLite file. No account, no server needed
+  experiment: demand-forecasting

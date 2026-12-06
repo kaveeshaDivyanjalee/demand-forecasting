@@ -1,0 +1,15 @@
+data/raw/*
+data/processed/
+data/outputs/
+!data/raw/.gitkeep
+mlflow.db
+mlruns/
+mlartifacts/
+__pycache__/
+*.egg-info/
+.venv/
+.ipynb_checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
+mlruns/

@@ -1,0 +1,20 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt && pip install -e .
+      - run: ruff check src app tests scripts
+      - run: pytest -q
+      - name: End-to-end smoke test on small fake data
+        run: |
+          python scripts/make_sample_data.py --items-per-dept 2 --days 900
+          sed -i 's/prophet_sample_series: 100/prophet_sample_series: 5/' configs/config.yaml
+          python -m forecasting.pipeline --stage all
+          test -f data/outputs/forecast.parquet
